@@ -18,7 +18,7 @@ import Profile from "./pages/Profile";
 import Customers from "./pages/Customers";
 import AdminOrders from "./pages/AdminOrders";
 import Analytics from "./pages/Analytics";
-
+const API_URL = "https://shopease-1dt0.onrender.com";
 
 import AdminProducts from "./pages/AdminProducts";
 
@@ -30,7 +30,7 @@ useEffect(() => {
   const fetchProducts = async () => {
     try {
       const response = await fetch(
-        "http://localhost:5000/api/products"
+        `${API_URL}/api/products`
       );
 
       if (!response.ok) {
@@ -131,7 +131,7 @@ useEffect(() => {
 // ADD PRODUCT
 const handleAddProduct = async (newProduct) => {
   const response = await fetch(
-    "http://localhost:5000/api/products",
+    `${API_URL}/api/products`,
     {
       method: "POST",
       headers: {
@@ -161,7 +161,7 @@ const handleAddProduct = async (newProduct) => {
 // UPDATE PRODUCT
 const handleUpdateProduct = async (updatedProduct) => {
   const response = await fetch(
-    `http://localhost:5000/api/products/${updatedProduct.id}`,
+    `${API_URL}/api/products/${updatedProduct.id}`,
     {
       method: "PUT",
       headers: {
@@ -194,7 +194,7 @@ const handleUpdateProduct = async (updatedProduct) => {
 // DELETE PRODUCT
 const handleDeleteProduct = async (productId) => {
   const response = await fetch(
-    `http://localhost:5000/api/products/${productId}`,
+    `${API_URL}/api/products/${productId}`,
     {
       method: "DELETE",
       headers: {

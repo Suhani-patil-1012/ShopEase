@@ -12,7 +12,10 @@ const app = express();
 
 // Middleware
 app.use(cors({
-  origin: "http://localhost:5173"
+  origin: [
+    "http://localhost:5173",
+    "https://shop-ease-bice-eta.vercel.app"
+  ]
 }));
 
 app.use(express.json());
