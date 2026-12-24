@@ -1,9 +1,9 @@
 import { useParams, Link } from "react-router-dom";
 import { useState } from "react";
-import products from "../data/products";
 import { ShoppingCart, ArrowLeft, Heart } from "lucide-react";
+import Reviews from "../components/Reviews";
 
-function ProductDetails({ addToCart, wishlist, toggleWishlist }) {
+function ProductDetails({ products = [], addToCart, wishlist, toggleWishlist }) {
   const { id } = useParams();
 
   const product = products.find(
@@ -12,9 +12,9 @@ function ProductDetails({ addToCart, wishlist, toggleWishlist }) {
 
   const [quantity, setQuantity] = useState(1);
 
-const wishlisted = wishlist.some(
-  (item) => item.id === product.id
-);
+  const wishlisted = product
+    ? wishlist.some((item) => item.id === product.id)
+    : false;
 
   if (!product) {
     return (
@@ -89,11 +89,11 @@ const wishlisted = wishlist.some(
             </button>
 
             <button
-  className={`details-wishlist ${wishlisted ? "wishlisted" : ""}`}
-  onClick={() => toggleWishlist(product)}
->
-  <Heart fill={wishlisted ? "currentColor" : "none"} />
-</button>
+              className={`details-wishlist ${wishlisted ? "wishlisted" : ""}`}
+              onClick={() => toggleWishlist(product)}
+            >
+              <Heart fill={wishlisted ? "currentColor" : "none"} />
+            </button>
 
           </div>
 
@@ -105,6 +105,9 @@ const wishlisted = wishlist.some(
 
         </div>
       </div>
+
+      <Reviews productId={product.id} />
+
     </div>
   );
 }

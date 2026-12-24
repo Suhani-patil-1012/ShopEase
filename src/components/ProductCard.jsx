@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingCart, Heart, Eye, X } from "lucide-react";
+import { ShoppingCart, Heart, Eye, X, Star } from "lucide-react";
 
 function ProductCard({ product, addToCart, wishlist, toggleWishlist }) {
   const [showDetails, setShowDetails] = useState(false);
@@ -9,10 +9,20 @@ function ProductCard({ product, addToCart, wishlist, toggleWishlist }) {
     (item) => item.id === product.id
   );
 
+  const reviews = JSON.parse(
+    localStorage.getItem(`shopease-reviews-${product.id}`) || "[]"
+  );
+
+  const averageRating = reviews.length
+    ? (
+        reviews.reduce((total, review) => total + review.rating, 0) /
+        reviews.length
+      ).toFixed(1)
+    : null;
+
   return (
     <>
       <div className="product-card">
-
         <div className="product-image">
           <img src={product.image} alt={product.name} />
 
@@ -41,6 +51,22 @@ function ProductCard({ product, addToCart, wishlist, toggleWishlist }) {
             {product.category}
           </span>
 
+          <span
+  className={`stock-badge ${
+    (product.stock ?? 0) === 0
+      ? "out-of-stock"
+      : product.stock <= 5
+      ? "low-stock"
+      : "in-stock"
+  }`}
+>
+  {(product.stock ?? 0) === 0
+    ? "Out of Stock"
+    : product.stock <= 5
+    ? `Only ${product.stock} left`
+    : "In Stock"}
+</span>
+
           <h3>
             <Link to={`/product/${product.id}`}>
               {product.name}
@@ -49,18 +75,35 @@ function ProductCard({ product, addToCart, wishlist, toggleWishlist }) {
 
           <p>{product.description}</p>
 
+          <div className="product-rating">
+            {averageRating ? (
+              <>
+                <Star size={15} fill="#b58b55" color="#b58b55" />
+                <strong>{averageRating}</strong>
+                <span>({reviews.length} reviews)</span>
+              </>
+            ) : (
+              <span>No reviews yet</span>
+            )}
+          </div>
+
           <div className="product-bottom">
             <span className="product-price">
               ₹{product.price.toLocaleString("en-IN")}
             </span>
 
             <button
-              className="add-cart-btn"
-              onClick={() => addToCart(product)}
-            >
-              <ShoppingCart size={17} />
-              Add
-            </button>
+  className="add-cart-btn"
+  onClick={() => addToCart(product)}
+  disabled={(product.stock ?? 0) === 0}
+  style={{
+    opacity: (product.stock ?? 0) === 0 ? 0.5 : 1,
+    cursor: (product.stock ?? 0) === 0 ? "not-allowed" : "pointer",
+  }}
+>
+  <ShoppingCart size={17} />
+  {(product.stock ?? 0) === 0 ? "Sold Out" : "Add"}
+</button>
           </div>
         </div>
       </div>
@@ -88,6 +131,8 @@ function ProductCard({ product, addToCart, wishlist, toggleWishlist }) {
                 {product.category}
               </span>
 
+              
+
               <h2>{product.name}</h2>
 
               <p>{product.description}</p>
@@ -97,15 +142,22 @@ function ProductCard({ product, addToCart, wishlist, toggleWishlist }) {
               </h3>
 
               <button
-                className="add-cart-btn"
-                onClick={() => {
-                  addToCart(product);
-                  setShowDetails(false);
-                }}
-              >
-                <ShoppingCart size={18} />
-                Add to Cart
-              </button>
+  className="add-cart-btn"
+  disabled={(product.stock ?? 0) === 0}
+  style={{
+    opacity: (product.stock ?? 0) === 0 ? 0.5 : 1,
+    cursor: (product.stock ?? 0) === 0 ? "not-allowed" : "pointer",
+  }}
+  onClick={() => {
+    if ((product.stock ?? 0) > 0) {
+      addToCart(product);
+      setShowDetails(false);
+    }
+  }}
+>
+  <ShoppingCart size={18} />
+  {(product.stock ?? 0) === 0 ? "Sold Out" : "Add to Cart"}
+</button>
             </div>
           </div>
         </div>

@@ -16,23 +16,49 @@ function Login({ onLogin }) {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const savedUser = JSON.parse(localStorage.getItem("shopease-user"));
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: formData.email.trim().toLowerCase(),
+            password: formData.password,
+          }),
+        }
+      );
 
-    if (
-      !savedUser ||
-      savedUser.email !== formData.email ||
-      savedUser.password !== formData.password
-    ) {
-      alert("Invalid email or password. Please try again.");
-      return;
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.message || "Login failed.");
+        return;
+      }
+
+      // Store authentication token
+      localStorage.setItem("shopease-token", data.token);
+
+      // Store logged-in customer details
+      localStorage.setItem(
+        "shopease-user",
+        JSON.stringify(data.user)
+      );
+
+      // Update application login state
+      onLogin(data.user);
+
+      alert("Login successful!");
+      navigate("/");
+
+    } catch (error) {
+      alert("Unable to connect to the server. Please try again.");
     }
-
-    onLogin(savedUser);
-    alert("Login successful!");
-    navigate("/");
   };
 
   return (

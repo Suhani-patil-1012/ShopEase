@@ -18,7 +18,7 @@ function Signup() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (formData.password !== formData.confirmPassword) {
@@ -31,25 +31,35 @@ function Signup() {
       return;
     }
 
-    const existingUser = JSON.parse(
-      localStorage.getItem("shopease-user")
-    );
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/auth/register",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: formData.name.trim(),
+            email: formData.email.trim().toLowerCase(),
+            password: formData.password,
+          }),
+        }
+      );
 
-    if (existingUser && existingUser.email === formData.email) {
-      alert("An account with this email already exists.");
-      return;
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.message || "Registration failed.");
+        return;
+      }
+
+      alert("Account created successfully! Please sign in.");
+      navigate("/login");
+
+    } catch (error) {
+      alert("Unable to connect to the server. Please try again.");
     }
-
-    const newUser = {
-      name: formData.name,
-      email: formData.email,
-      password: formData.password,
-    };
-
-    localStorage.setItem("shopease-user", JSON.stringify(newUser));
-
-    alert("Account created successfully! Please sign in.");
-    navigate("/login");
   };
 
   return (
