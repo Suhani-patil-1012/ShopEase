@@ -14,7 +14,8 @@ const app = express();
 app.use(cors({
   origin: [
     "http://localhost:5173",
-    "https://shop-ease-bice-eta.vercel.app"
+    "https://shop-ease-bice-eta.vercel.app",
+    "https://shop-ease-u3ay.vercel.app"
   ]
 }));
 
