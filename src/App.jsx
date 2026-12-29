@@ -18,7 +18,7 @@ import Profile from "./pages/Profile";
 import Customers from "./pages/Customers";
 import AdminOrders from "./pages/AdminOrders";
 import Analytics from "./pages/Analytics";
-const API_URL = "http://localhost:5000";
+const API_URL = "https://shopease-1dt0.onrender.com";
 
 import AdminProducts from "./pages/AdminProducts";
 
