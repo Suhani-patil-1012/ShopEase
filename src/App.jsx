@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Admin from "./pages/Admin";
 import Navbar from "./components/Navbar";
@@ -18,13 +18,14 @@ import Profile from "./pages/Profile";
 import Customers from "./pages/Customers";
 import AdminOrders from "./pages/AdminOrders";
 import Analytics from "./pages/Analytics";
-const API_URL = "https://shopease-1dt0.onrender.com";
+const API_URL = "http://localhost:5000";
 
 import AdminProducts from "./pages/AdminProducts";
 
 function App() {
   // PRODUCT STATE
 const [products, setProducts] = useState([]);
+const [authLoading, setAuthLoading] = useState(true);
 
 useEffect(() => {
   const fetchProducts = async () => {
@@ -54,11 +55,63 @@ useEffect(() => {
   fetchProducts();
 }, []);
 
+// VERIFY LOGGED-IN USER WITH BACKEND
+useEffect(() => {
+  const verifyUser = async () => {
+    const token = localStorage.getItem("shopease-token");
+
+    try {
+      if (!token) {
+        setCurrentUser(null);
+        return;
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/auth/profile`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Session expired. Please log in again.");
+      }
+
+      const data = await response.json();
+
+      const verifiedUser = {
+        ...data.user,
+        id: data.user._id,
+      };
+
+      setCurrentUser(verifiedUser);
+
+      localStorage.setItem(
+        "shopease-logged-in-user",
+        JSON.stringify(verifiedUser)
+      );
+
+    } catch (error) {
+      console.error("User verification error:", error);
+
+      localStorage.removeItem("shopease-token");
+      localStorage.removeItem("shopease-logged-in-user");
+      localStorage.removeItem("shopease-user");
+
+      setCurrentUser(null);
+
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  verifyUser();
+}, []);
+
   // CART STATE
-  const [cart, setCart] = useState(() => {
-    const savedCart = localStorage.getItem("shopease-cart");
-    return savedCart ? JSON.parse(savedCart) : [];
-  });
+const [cart, setCart] = useState([]);
 
   // USER STATE
   const [currentUser, setCurrentUser] = useState(() => {
@@ -96,6 +149,48 @@ useEffect(() => {
       JSON.stringify(updatedUser)
     );
   };
+// FETCH LOGGED-IN USER'S CART FROM DATABASE
+useEffect(() => {
+  const fetchCart = async () => {
+    const token = localStorage.getItem("shopease-token");
+
+    if (!currentUser || !token) {
+      setCart([]);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/api/cart`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch cart.");
+      }
+
+      const data = await response.json();
+
+      const formattedCart = data.items
+        .filter((item) => item.product)
+        .map((item) => ({
+          ...item.product,
+          id: item.product._id,
+          quantity: item.quantity,
+        }));
+
+      setCart(formattedCart);
+    } catch (error) {
+      console.error("Cart fetching error:", error);
+    }
+  };
+
+  fetchCart();
+}, [currentUser]);
+
+
+
 
   // WISHLIST STATE
   const [wishlist, setWishlist] = useState(() => {
@@ -104,30 +199,57 @@ useEffect(() => {
   });
 
   // ORDER STATE
-  const [orders, setOrders] = useState(() => {
-    const savedOrders = localStorage.getItem("shopease-orders");
-    return savedOrders ? JSON.parse(savedOrders) : [];
-  });
+const [orders, setOrders] = useState([]);
 
   const [latestOrder, setLatestOrder] = useState(null);
 
-  
+  // FETCH LOGGED-IN CUSTOMER'S ORDERS
+useEffect(() => {
+  const fetchOrders = async () => {
+    const token = localStorage.getItem("shopease-token");
 
-  // SAVE CART
-  useEffect(() => {
-    localStorage.setItem("shopease-cart", JSON.stringify(cart));
-  }, [cart]);
+    if (!currentUser || !token) {
+      setOrders([]);
+      return;
+    }
 
+    try {
+      const response = await fetch(
+        currentUser.role === "admin"
+  ? `${API_URL}/api/orders`
+  : `${API_URL}/api/orders/my-orders`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch orders.");
+      }
+
+      const data = await response.json();
+
+      setOrders(
+        data.map((order) => ({
+          ...order,
+          id: order._id,
+          customer: order.shippingAddress,
+          date: order.createdAt,
+        }))
+      );
+    } catch (error) {
+      console.error("Order fetching error:", error);
+    }
+  };
+
+  fetchOrders();
+}, [currentUser]);
   // SAVE WISHLIST
   useEffect(() => {
     localStorage.setItem("shopease-wishlist", JSON.stringify(wishlist));
   }, [wishlist]);
-
-  // SAVE ORDERS
-  useEffect(() => {
-    localStorage.setItem("shopease-orders", JSON.stringify(orders));
-  }, [orders]);
-
 // ADD PRODUCT
 const handleAddProduct = async (newProduct) => {
   const response = await fetch(
@@ -218,8 +340,15 @@ const handleDeleteProduct = async (productId) => {
   return true;
 };
 
-  // ADD TO CART
-  const addToCart = (product) => {
+  // ADD TO CART - SAVE IN DATABASE
+const addToCart = async (product) => {
+  const token = localStorage.getItem("shopease-token");
+
+  if (!currentUser || !token) {
+    alert("Please log in to add products to your cart.");
+    return;
+  }
+
   const currentProduct = products.find(
     (item) => item.id === product.id
   );
@@ -231,59 +360,129 @@ const handleDeleteProduct = async (productId) => {
     return;
   }
 
-  setCart((currentCart) => {
-    const existingItem = currentCart.find(
-      (item) => item.id === product.id
-    );
+  try {
+    const response = await fetch(`${API_URL}/api/cart/add`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        productId: currentProduct?._id ?? product.id,
+      }),
+    });
 
-    if (existingItem) {
-      if (existingItem.quantity >= availableStock) {
-        alert(`Only ${availableStock} items are available in stock.`);
-        return currentCart;
-      }
+    const data = await response.json();
 
-      return currentCart.map((item) =>
-        item.id === product.id
-          ? { ...item, quantity: item.quantity + 1 }
-          : item
-      );
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to add product.");
     }
 
-    return [...currentCart, { ...currentProduct, quantity: 1 }];
-  });
+    const formattedCart = data.cart.items
+      .filter((item) => item.product)
+      .map((item) => ({
+        ...item.product,
+        id: item.product._id,
+        quantity: item.quantity,
+      }));
+
+    setCart(formattedCart);
+
+  } catch (error) {
+    alert(error.message || "Unable to add product to cart.");
+  }
 };
 
-  // REMOVE FROM CART
-  const removeFromCart = (id) => {
-    setCart((currentCart) =>
-      currentCart.filter((item) => item.id !== id)
-    );
-  };
+  // REMOVE FROM CART - DATABASE
+const removeFromCart = async (id) => {
+  const token = localStorage.getItem("shopease-token");
 
-  // UPDATE CART QUANTITY
-  const updateQuantity = (id, change) => {
+  if (!token) return;
+
+  try {
+    const response = await fetch(`${API_URL}/api/cart/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to remove product.");
+    }
+
+    const formattedCart = data.cart.items
+      .filter((item) => item.product)
+      .map((item) => ({
+        ...item.product,
+        id: item.product._id,
+        quantity: item.quantity,
+      }));
+
+    setCart(formattedCart);
+  } catch (error) {
+    alert(error.message || "Unable to remove product.");
+  }
+};
+
+  // UPDATE CART QUANTITY - DATABASE
+const updateQuantity = async (id, change) => {
+  const token = localStorage.getItem("shopease-token");
+
+  if (!token) return;
+
+  const currentItem = cart.find((item) => item.id === id);
+
+  if (!currentItem) return;
+
+  const newQuantity = currentItem.quantity + change;
+
+  if (newQuantity <= 0) {
+    removeFromCart(id);
+    return;
+  }
+
   const currentProduct = products.find(
     (product) => product.id === id
   );
 
   const availableStock = currentProduct?.stock ?? 0;
 
-  setCart((currentCart) =>
-    currentCart
-      .map((item) => {
-        if (item.id !== id) return item;
+  if (newQuantity > availableStock) {
+    alert(`Only ${availableStock} items are available in stock.`);
+    return;
+  }
 
-        const newQuantity = item.quantity + change;
+  try {
+    const response = await fetch(`${API_URL}/api/cart/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ quantity: newQuantity }),
+    });
 
-        if (newQuantity > availableStock) {
-          alert(`Only ${availableStock} items are available in stock.`);
-          return item;
-        }
+    const data = await response.json();
 
-        return { ...item, quantity: newQuantity };
-      })
-      .filter((item) => item.quantity > 0)
-  );
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to update quantity.");
+    }
+
+    const formattedCart = data.cart.items
+      .filter((item) => item.product)
+      .map((item) => ({
+        ...item.product,
+        id: item.product._id,
+        quantity: item.quantity,
+      }));
+
+    setCart(formattedCart);
+  } catch (error) {
+    alert(error.message || "Unable to update quantity.");
+  }
 };
 
   // TOGGLE WISHLIST
@@ -304,53 +503,92 @@ const handleDeleteProduct = async (productId) => {
   };
 
   // PLACE ORDER
-  const placeOrder = (orderDetails) => {
-  const orderedItems = orderDetails.items || cart;
+const placeOrder = async (orderDetails) => {
+  const token = localStorage.getItem("shopease-token");
 
-  // Deduct purchased quantities from product inventory
-  setProducts((currentProducts) =>
-    currentProducts.map((product) => {
-      const orderedItem = orderedItems.find(
-        (item) => item.id === product.id
-      );
+  if (!token) {
+    throw new Error("Please log in to place an order.");
+  }
 
-      if (orderedItem) {
-        return {
-          ...product,
-          stock: Math.max(
-            0,
-            (product.stock ?? 0) - orderedItem.quantity
-          ),
-        };
-      }
+  const response = await fetch(`${API_URL}/api/orders`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      items: orderDetails.items,
+      total: orderDetails.total,
+      paymentMethod: orderDetails.paymentMethod,
+      shippingAddress: orderDetails.customer,
+    }),
+  });
 
-      return product;
-    })
-  );
+  const data = await response.json();
 
-  const newOrder = {
-    ...orderDetails,
-    id: "SE" + Date.now(),
-  };
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to place order.");
+  }
+  // CLEAR CART FROM DATABASE AFTER SUCCESSFUL ORDER
+const clearCartResponse = await fetch(`${API_URL}/api/cart/clear`, {
+  method: "DELETE",
+  headers: {
+    Authorization: `Bearer ${token}`,
+  },
+});
 
-  setOrders((currentOrders) => [
-    newOrder,
-    ...currentOrders,
-  ]);
+if (!clearCartResponse.ok) {
+  console.error("Order placed, but database cart could not be cleared.");
+}
 
-  setLatestOrder(newOrder);
+  setLatestOrder({
+    ...data,
+    id: data._id,
+    customer: data.shippingAddress,
+    date: data.createdAt,
+  });
+
   setCart([]);
+
+  return data;
 };
   // UPDATE ORDER STATUS
-  const handleUpdateOrderStatus = (orderId, newStatus) => {
+const handleUpdateOrderStatus = async (orderId, newStatus) => {
+  try {
+    const token = localStorage.getItem("shopease-token");
+
+    const response = await fetch(
+      `${API_URL}/api/orders/${orderId}/status`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          status: newStatus,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to update order status.");
+    }
+
     setOrders((currentOrders) =>
       currentOrders.map((order) =>
         order.id === orderId
-          ? { ...order, status: newStatus }
+          ? { ...order, status: data.status }
           : order
       )
     );
-  };
+
+  } catch (error) {
+    alert(error.message || "Unable to update order status.");
+  }
+};
 
   // CART COUNT
   const cartCount = cart.reduce(
@@ -456,49 +694,91 @@ const handleDeleteProduct = async (productId) => {
         />
 
         <Route
-          path="/admin"
-          element={
-            <Admin
-              orders={orders}
-              products={products}
-            />
-          }
-        />
-
-        <Route
-  path="/admin/products"
+  path="/admin"
   element={
-    <AdminProducts
-      products={products}
-      onAddProduct={handleAddProduct}
-      onUpdateProduct={handleUpdateProduct}
-      onDeleteProduct={handleDeleteProduct}
-    />
+    authLoading ? (
+  null
+) : !currentUser ? (
+      <Navigate to="/login" replace />
+    ) : currentUser.role !== "admin" ? (
+      <Navigate to="/" replace />
+    ) : (
+      <Admin
+        orders={orders}
+        products={products}
+      />
+    )
   }
 />
 
         <Route
-          path="/admin/customers"
-          element={<Customers orders={orders} />}
-        />
+  path="/admin/products"
+  element={
+    authLoading ? (
+  null
+) : !currentUser ? (
+      <Navigate to="/login" replace />
+    ) : currentUser.role !== "admin" ? (
+      <Navigate to="/" replace />
+    ) : (
+      <AdminProducts
+        products={products}
+        onAddProduct={handleAddProduct}
+        onUpdateProduct={handleUpdateProduct}
+        onDeleteProduct={handleDeleteProduct}
+      />
+    )
+  }
+/>
 
-        <Route
-          path="/admin/orders"
-          element={
-            <AdminOrders
-              orders={orders}
-              onUpdateStatus={handleUpdateOrderStatus}
-            />
-          }
-        />
+<Route
+  path="/admin/customers"
+  element={
+    authLoading ? (
+  null
+) : !currentUser ? (
+      <Navigate to="/login" replace />
+    ) : currentUser.role !== "admin" ? (
+      <Navigate to="/" replace />
+    ) : (
+      <Customers orders={orders} />
+    )
+  }
+/>
 
-        <Route
+<Route
+  path="/admin/orders"
+  element={
+    authLoading ? (
+  null
+) : !currentUser ? (
+      <Navigate to="/login" replace />
+    ) : currentUser.role !== "admin" ? (
+      <Navigate to="/" replace />
+    ) : (
+      <AdminOrders
+        orders={orders}
+        onUpdateStatus={handleUpdateOrderStatus}
+      />
+    )
+  }
+/>
+
+<Route
   path="/admin/analytics"
   element={
-    <Analytics
-      orders={orders}
-      products={products}
-    />
+    authLoading ? (
+  null
+) : !currentUser ? (
+      <Navigate to="/login" replace />
+    ) : currentUser.role !== "admin" ? (
+      <Navigate to="/" replace />
+    ) : (
+      <Analytics
+        orders={orders}
+        products={products}
+      />
+    )
   }
 />
       </Routes>

@@ -37,8 +37,8 @@ function Orders({ orders }) {
                 </div>
 
                 <div className="order-status">
-                  Processing
-                </div>
+  {order.status || "Processing"}
+</div>
 
               </div>
 

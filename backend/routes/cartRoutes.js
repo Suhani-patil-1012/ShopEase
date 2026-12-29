@@ -143,6 +143,21 @@ router.put("/:productId", protect, async (req, res) => {
   }
 });
 
+// CLEAR CUSTOMER CART
+router.delete("/clear", protect, async (req, res) => {
+  try {
+    const cart = await Cart.findOneAndUpdate(
+      { user: req.user.id },
+      { $set: { items: [] } },
+      { new: true }
+    ).populate("items.product");
+
+    res.json({ message: "Cart cleared successfully.", cart });
+  } catch (error) {
+    res.status(500).json({ message: "Unable to clear cart." });
+  }
+});
+
 // REMOVE PRODUCT FROM CART
 router.delete("/:productId", protect, async (req, res) => {
   try {

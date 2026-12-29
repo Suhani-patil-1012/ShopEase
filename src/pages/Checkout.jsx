@@ -33,27 +33,28 @@ function Checkout({ cart, placeOrder }) {
     });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    if (cart.length === 0) {
-      setError("Your cart is empty.");
-      return;
-    }
+  if (cart.length === 0) {
+    setError("Your cart is empty.");
+    return;
+  }
 
-    if (!/^[6-9]\d{9}$/.test(form.phone)) {
-      setError("Please enter a valid 10-digit Indian mobile number.");
-      return;
-    }
+  if (!/^[6-9]\d{9}$/.test(form.phone)) {
+    setError("Please enter a valid 10-digit Indian mobile number.");
+    return;
+  }
 
-    if (!/^\d{6}$/.test(form.pincode)) {
-      setError("Please enter a valid 6-digit PIN code.");
-      return;
-    }
+  if (!/^\d{6}$/.test(form.pincode)) {
+    setError("Please enter a valid 6-digit PIN code.");
+    return;
+  }
 
-    setError("");
+  setError("");
 
-    placeOrder({
+  try {
+    await placeOrder({
       customer: form,
       items: cart,
       subtotal,
@@ -64,16 +65,10 @@ function Checkout({ cart, placeOrder }) {
     });
 
     navigate("/order-success");
-  };
-
-  if (cart.length === 0) {
-    return (
-      <div className="checkout-empty">
-        <h2>Your cart is empty</h2>
-        <Link to="/">Continue Shopping</Link>
-      </div>
-    );
+  } catch (error) {
+    setError(error.message || "Unable to place your order. Please try again.");
   }
+};
 
   return (
     <div className="checkout-page">
