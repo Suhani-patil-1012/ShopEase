@@ -196,3 +196,17 @@ Built as a full-stack development project to gain practical experience in fronte
 ---
 
 ⭐ If you find this project interesting, feel free to explore the repository!
+
+## 📸 Project Screenshots
+
+### Homepage
+![ShopEase Homepage](screenshots/homepage.png)
+
+### Product Details
+![Product Details](screenshots/product-details.png)
+
+### Admin Dashboard
+![Admin Dashboard](screenshots/admin-dashboard.png)
+
+### My Orders
+![My Orders](screenshots/my-orders.png)
