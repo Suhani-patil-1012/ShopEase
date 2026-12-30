@@ -7,8 +7,8 @@ function ProductDetails({ products = [], addToCart, wishlist, toggleWishlist }) 
   const { id } = useParams();
 
   const product = products.find(
-    (item) => item.id === Number(id)
-  );
+  (item) => String(item.id || item._id) === String(id)
+);
 
   const [quantity, setQuantity] = useState(1);
 

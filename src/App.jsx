@@ -21,8 +21,20 @@ import Analytics from "./pages/Analytics";
 const API_URL = "https://shopease-1dt0.onrender.com";
 
 import AdminProducts from "./pages/AdminProducts";
+import { useLocation } from "react-router-dom";
+
+function ScrollToTop() {
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  return null;
+}
 
 function App() {
+
   // PRODUCT STATE
 const [products, setProducts] = useState([]);
 const [authLoading, setAuthLoading] = useState(true);
@@ -598,6 +610,10 @@ const handleUpdateOrderStatus = async (orderId, newStatus) => {
 
   return (
     <BrowserRouter>
+
+    <ScrollToTop />
+
+    {/* Your existing Navbar, Routes and Footer */}
       <Navbar
         cartCount={cartCount}
         currentUser={currentUser}
