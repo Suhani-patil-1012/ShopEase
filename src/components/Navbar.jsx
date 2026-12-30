@@ -38,20 +38,24 @@ function Navbar({ cartCount, currentUser, handleLogout }) {
             <Search size={20} />
           </button>
 
-          <Link to="/wishlist" className="wishlist-icon">
-            <Heart size={21} />
-            <span>Wishlist</span>
-          </Link>
+          {currentUser && (
+  <>
+    <Link to="/wishlist" className="wishlist-icon">
+      <Heart size={21} />
+      <span>Wishlist</span>
+    </Link>
 
-          <Link to="/orders" className="orders-icon">
-            <Package size={21} />
-            <span>My Orders</span>
-          </Link>
+    <Link to="/orders" className="orders-icon">
+      <Package size={21} />
+      <span>My Orders</span>
+    </Link>
 
-          <Link to="/cart" className="cart-icon">
-            <ShoppingBag size={21} />
-            <span>({cartCount})</span>
-          </Link>
+    <Link to="/cart" className="cart-icon">
+      <ShoppingBag size={21} />
+      <span>({cartCount})</span>
+    </Link>
+  </>
+)}
 
           {currentUser ? (
             <div className="user-nav">
@@ -94,11 +98,15 @@ function Navbar({ cartCount, currentUser, handleLogout }) {
             <Link to="/" onClick={closeMenu}>Home</Link>
             <a href="/#products" onClick={closeMenu}>Shop All</a>
             <a href="/#categories" onClick={closeMenu}>Categories</a>
-            <Link to="/wishlist" onClick={closeMenu}>Wishlist</Link>
-            <Link to="/orders" onClick={closeMenu}>My Orders</Link>
-            <Link to="/cart" onClick={closeMenu}>
-              My Cart ({cartCount})
-            </Link>
+            {currentUser && (
+  <>
+    <Link to="/wishlist" onClick={closeMenu}>Wishlist</Link>
+    <Link to="/orders" onClick={closeMenu}>My Orders</Link>
+    <Link to="/cart" onClick={closeMenu}>
+      My Cart ({cartCount})
+    </Link>
+  </>
+)}
 
             {currentUser ? (
               <>
