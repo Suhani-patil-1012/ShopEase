@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ShoppingBag,
   Search,
   Menu,
+  X,
   Heart,
   Package,
   User,
@@ -10,6 +12,10 @@ import {
 } from "lucide-react";
 
 function Navbar({ cartCount, currentUser, handleLogout }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const closeMenu = () => setMenuOpen(false);
+
   return (
     <>
       <div className="announcement-bar">
@@ -17,7 +23,7 @@ function Navbar({ cartCount, currentUser, handleLogout }) {
       </div>
 
       <nav className="navbar">
-        <Link to="/" className="logo">
+        <Link to="/" className="logo" onClick={closeMenu}>
           SHOP<span>EASE.</span>
         </Link>
 
@@ -48,19 +54,19 @@ function Navbar({ cartCount, currentUser, handleLogout }) {
           </Link>
 
           {currentUser ? (
-  <div className="user-nav">
-    <Link to="/profile" className="profile-link">
-      <User size={19} />
-      <span>My Profile</span>
-    </Link>
+            <div className="user-nav">
+              <Link to="/profile" className="profile-link">
+                <User size={19} />
+                <span>My Profile</span>
+              </Link>
 
-    <span>{currentUser.name.split(" ")[0]}</span>
+              <span>{currentUser.name.split(" ")[0]}</span>
 
-    <button onClick={handleLogout} className="logout-btn">
-      <LogOut size={17} />
-      Logout
-    </button>
-  </div>
+              <button onClick={handleLogout} className="logout-btn">
+                <LogOut size={17} />
+                Logout
+              </button>
+            </div>
           ) : (
             <div className="auth-nav">
               <Link to="/login" className="login-link">
@@ -73,10 +79,47 @@ function Navbar({ cartCount, currentUser, handleLogout }) {
             </div>
           )}
 
-          <button className="mobile-menu" aria-label="Menu">
-            <Menu size={22} />
+          <button
+            className="mobile-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            {menuOpen ? <X size={25} /> : <Menu size={25} />}
           </button>
         </div>
+
+        {menuOpen && (
+          <div className="mobile-dropdown">
+            <Link to="/" onClick={closeMenu}>Home</Link>
+            <a href="/#products" onClick={closeMenu}>Shop All</a>
+            <a href="/#categories" onClick={closeMenu}>Categories</a>
+            <Link to="/wishlist" onClick={closeMenu}>Wishlist</Link>
+            <Link to="/orders" onClick={closeMenu}>My Orders</Link>
+            <Link to="/cart" onClick={closeMenu}>
+              My Cart ({cartCount})
+            </Link>
+
+            {currentUser ? (
+              <>
+                <Link to="/profile" onClick={closeMenu}>My Profile</Link>
+                <button
+                  onClick={() => {
+                    closeMenu();
+                    handleLogout();
+                  }}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" onClick={closeMenu}>Login</Link>
+                <Link to="/signup" onClick={closeMenu}>Sign Up</Link>
+              </>
+            )}
+          </div>
+        )}
       </nav>
     </>
   );

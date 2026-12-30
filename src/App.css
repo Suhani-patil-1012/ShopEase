@@ -4061,3 +4061,89 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* SHOP EASE MOBILE NAVBAR FIX */
+
+@media (max-width: 768px) {
+  .navbar {
+    width: 100%;
+    min-height: 70px;
+    padding: 0 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+  }
+
+  .navbar .logo {
+    font-size: 24px;
+  }
+
+  .navbar .nav-links {
+    display: none !important;
+  }
+
+  .navbar .nav-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0;
+    margin-left: auto;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  .navbar .nav-actions > .icon-btn,
+  .navbar .nav-actions > .wishlist-icon,
+  .navbar .nav-actions > .orders-icon,
+  .navbar .nav-actions > .cart-icon,
+  .navbar .nav-actions > .user-nav,
+  .navbar .nav-actions > .auth-nav {
+    display: none !important;
+  }
+
+  .navbar .mobile-menu {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: #243d32;
+  }
+
+  .navbar .mobile-dropdown {
+    display: flex !important;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    padding: 20px 24px;
+    gap: 20px;
+    background: #faf8f3;
+    box-sizing: border-box;
+    z-index: 1000;
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.08);
+  }
+
+  .mobile-dropdown a,
+  .mobile-dropdown button {
+    color: #243d32;
+    text-decoration: none;
+    font-size: 15px;
+    background: transparent;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .announcement-bar {
+    font-size: 10px;
+    padding: 8px 5px;
+    text-align: center;
+  }
+}
